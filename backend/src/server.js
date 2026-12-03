@@ -20,19 +20,31 @@ const app = express();
 connectDB();
 configureCloudinary();
 
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "E-commerce backend is running successfully!",
+  });
+});
+
 app.use(helmet());
 app.use(
   cors({
     origin: function (origin, callback) {
       const allowed = [
-        process.env.CLIENT_URL || 'http://localhost:5173',
+        process.env.CLIENT_URL,
         'http://localhost:5173',
         'http://127.0.0.1:5173',
-      ];
-      if (!origin || allowed.includes(origin) || (origin && origin.endsWith('.vercel.app'))) {
+      ].filter(Boolean);
+
+      if (
+        !origin ||
+        allowed.includes(origin) ||
+        origin.endsWith('.vercel.app')
+      ) {
         callback(null, true);
       } else {
-        callback(null, true);
+        callback(new Error('Not allowed by CORS'));
       }
     },
     credentials: true,
@@ -69,8 +81,21 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await connectDB();
 
-module.exports = app;
+    configureCloudinary();
+
+    app.listen(PORT, () => {
+      console.log(
+        `Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`
+      );
+    });
+  } catch (error) {
+    console.error('Server startup failed:', error);
+    process.exit(1);
+  }
+};
+
+startServer();
